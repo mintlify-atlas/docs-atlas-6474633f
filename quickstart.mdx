@@ -1,81 +1,102 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
-icon: 'rocket'
+title: "Get started with Sistema MRP in minutes"
+description: "Install Sistema MRP, configure a SQLite or PostgreSQL database, run init_db.py, and launch the Streamlit app at localhost:8501 in six steps."
 ---
 
-## Get started in three steps
+This quickstart walks you through cloning the repository, installing dependencies, configuring your database connection, and running Sistema MRP for the first time. By the end you will have the application running at `http://localhost:8501` and be ready to log in.
 
-Get your documentation site running locally and make your first customization.
+<Steps>
+  <Step title="Clone the repository and create a virtual environment">
+    Clone the repository and set up an isolated Python environment:
 
-### Step 1: Set up your local environment
+    ```bash
+    git clone https://github.com/ElthonJohan/Sistema-MRP.git
+    cd Sistema-MRP
+    python -m venv venv
+    ```
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
+    Then activate the virtual environment:
 
-### Step 2: Deploy your changes
+    <CodeGroup>
 
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
+    ```bash Windows
+    venv\Scripts\activate
+    ```
 
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
+    ```bash Linux / macOS
+    source venv/bin/activate
+    ```
 
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
+    </CodeGroup>
+  </Step>
 
-### Step 3: Go live
+  <Step title="Install dependencies">
+    Install all required packages from `requirements.txt`:
 
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
+    ```bash
+    pip install -r requirements.txt
+    ```
 
-## Next steps
+    Key packages installed include `streamlit`, `sqlalchemy`, `psycopg2-binary`, `bcrypt`, `fpdf2`, `plotly`, and `python-dotenv`.
+  </Step>
 
-Now that you have your docs running, explore these key features:
+  <Step title="Configure the database URL">
+    Create a `.env` file in the project root and set the `DATABASE_URL` variable. Choose the variant that matches your environment:
 
-<CardGroup cols={2}>
+    <Tabs>
+      <Tab title="SQLite (local development)">
+        ```bash .env
+        DATABASE_URL=sqlite:///./mrp.db
+        ```
 
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
+        SQLite requires no additional setup — the database file is created automatically when you run `init_db.py`.
+      </Tab>
+      <Tab title="PostgreSQL (production)">
+        ```bash .env
+        DATABASE_URL=postgresql://user:pass@host/dbname
+        ```
 
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
+        Replace `user`, `pass`, `host`, and `dbname` with your PostgreSQL credentials. The application enforces `sslmode=require` for all PostgreSQL connections and uses a connection pool (`pool_size=5`, `max_overflow=10`).
+      </Tab>
+    </Tabs>
+  </Step>
 
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
+  <Step title="Initialize the database">
+    Run the initialization script once before starting the app:
 
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
+    ```bash
+    python init_db.py
+    ```
 
-</CardGroup>
+    This script does three things in order:
 
-<Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
-</Note>
+    1. **Creates all tables** — calls `Base.metadata.create_all`, creating any tables that do not yet exist.
+    2. **Runs migrations** — executes `run_migrations()`, which applies additive `ALTER TABLE` statements (safe to re-run on existing databases).
+    3. **Seeds the superadmin account** — creates the `superadmin` user with the default password if it does not already exist.
+  </Step>
+
+  <Step title="Run the application">
+    Start the Streamlit development server:
+
+    ```bash
+    streamlit run app.py
+    ```
+
+    The app opens at `http://localhost:8501`.
+
+    <Note>
+      `app.py` is a legacy shell — it renders a brief hero page and immediately redirects users to `pages/login.py`, which is the real entry point. You will land on the login screen automatically.
+    </Note>
+  </Step>
+
+  <Step title="Log in">
+    On the login screen you have two options:
+
+    - **Superadmin access** — log in with username `superadmin` and password `Admin123!` to reach the admin panel (`pages/admin.py`), where you can manage client accounts and view access logs.
+    - **Client access** — register a new client account from the login page to access the operational dashboard (`pages/dashboard.py`).
+
+    <Warning>
+      Change the default superadmin password immediately after your first login. The default credentials (`superadmin` / `Admin123!`) are seeded automatically and are publicly known.
+    </Warning>
+  </Step>
+</Steps>

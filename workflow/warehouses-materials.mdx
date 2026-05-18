@@ -1,0 +1,80 @@
+---
+title: "Set up warehouses and the material catalogue"
+description: "Create one principal warehouse and any number of obra work-site warehouses, then build a material catalogue with codes, units, and prices in soles and dollars."
+---
+
+Before any material can flow through the system you need at least one principal warehouse (the central stock location) and one or more obra warehouses (work sites that receive materials). You also need a material catalogue — each entry carries a unique code, a unit of measure, and unit prices used for budget cost calculations.
+
+## Warehouses
+
+The `Warehouse` model has two types controlled by the `type` column (see [Data Models](/reference/models)):
+
+| Type | Role |
+|------|------|
+| `principal` | The client's main stock store. One per client. The dispatch and requirement services locate it via `Warehouse.owner_id == obra.owner_id` and `Warehouse.type == "principal"`. |
+| `obra` | A work-site warehouse. A client can have many. Receives material via receipts. |
+
+<Warning>
+Each client must have exactly one `principal` warehouse before requirements can be created. `requirement_service.create_requirement()` returns an error — `"No hay almacén principal configurado. Por favor crea uno primero."` — if none is found.
+</Warning>
+
+### Create a warehouse
+
+<Steps>
+  <Step title="Open the Warehouses page">
+    Navigate to **Almacenes** in the sidebar.
+  </Step>
+  <Step title="Expand the creation form">
+    Click **Nuevo almacén** to expand the form.
+  </Step>
+  <Step title="Fill in the required fields">
+    Enter **Nombre** (name), select **Tipo** (`principal` or `obra`), and provide **Ciudad/Distrito** and **Dirección**.
+  </Step>
+  <Step title="Submit">
+    Click **Crear Almacén**. The warehouse appears in the list immediately and is owned by the currently logged-in client.
+  </Step>
+</Steps>
+
+### Edit or delete a warehouse
+
+Expand the **Editar almacén existente** section, select the warehouse from the dropdown, update any field, and click **Actualizar**. To delete, click the **✕** button next to the warehouse card and confirm the prompt.
+
+---
+
+## Materials
+
+The `Material` model stores the full catalogue shared across all clients (see [Data Models](/reference/models)):
+
+| Field | Type | Notes |
+|-------|------|-------|
+| `code` | `String` (unique) | Human-readable identifier, e.g. `MAT-001` |
+| `name` | `String` (unique) | Display name |
+| `unit` | `String` | Unit of measure: `kg`, `m`, `unidad`, `litro`, etc. |
+| `description` | `String` | Optional free-text description |
+| `unit_price` | `Float` | Unit price in Peruvian soles (S/.) |
+| `unit_price_dolares` | `Float` | Unit price in US dollars ($) |
+
+<Tip>
+`unit_price` and `unit_price_dolares` are used to calculate material costs in dispatch reports and budget tracking. Both fields default to `0.0`. Set them accurately so that cost reports in soles and dollars reflect real values.
+</Tip>
+
+### Create a material
+
+<Steps>
+  <Step title="Open the Materials page">
+    Navigate to **Materiales** in the sidebar.
+  </Step>
+  <Step title="Expand the creation form">
+    Click **Nuevo material** to expand the form.
+  </Step>
+  <Step title="Enter the material details">
+    Fill in **Código** (must be unique), **Nombre** (must be unique), **Unidad**, and optionally **Descripción**. Enter at least one of **Costo S/.** or **Costo $** with a value greater than zero.
+  </Step>
+  <Step title="Submit">
+    Click **Crear Material**. The entry appears in the catalogue immediately.
+  </Step>
+</Steps>
+
+### Edit or delete a material
+
+Click **✏** next to a material card to expand an inline edit form. Update any field and click **Guardar cambios**. Click **✕** to delete — the deletion is permanent, so verify there is no active inventory for the material first.

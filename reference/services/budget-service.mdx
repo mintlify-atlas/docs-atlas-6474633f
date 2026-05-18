@@ -1,0 +1,337 @@
+---
+title: "Budget service: projects, costs, and lifecycle"
+description: "Create and manage projects, track real dispatch costs against soles and dollar budgets, and finish, delete, or reactivate project budgets."
+---
+
+The budget service manages the project layer of Sistema MRP. Each project (`Budget`) defines cost targets in both soles and dollars and acts as the grouping key for inventory records, requirements, and dispatches. Deleting a project cascades: pending requirements are cancelled, their stock reservations are released, and all linked inventory records are frozen. Cost reporting aggregates dispatch quantities multiplied by material unit prices, giving a real-time view of spending versus budget for every project.
+
+---
+
+## `create_budget`
+
+```python
+create_budget(db, name, budget_soles, budget_dolares, notes=None) -> Budget
+```
+
+Creates a new active project with the given name and cost targets. Negative values for `budget_soles` or `budget_dolares` are clamped to `0.0`.
+
+<ParamField path="db" type="Session" required>
+  Active SQLAlchemy session. Commits internally.
+</ParamField>
+
+<ParamField path="name" type="str" required>
+  Project name displayed throughout the application.
+</ParamField>
+
+<ParamField path="budget_soles" type="float" required>
+  Cost target in Peruvian soles. Clamped to `0.0` if negative or `None`.
+</ParamField>
+
+<ParamField path="budget_dolares" type="float" required>
+  Cost target in US dollars. Clamped to `0.0` if negative or `None`.
+</ParamField>
+
+<ParamField path="notes" type="str">
+  Optional free-text notes for the project.
+</ParamField>
+
+<ResponseField name="return" type="Budget">
+  The newly created and refreshed `Budget` ORM object.
+</ResponseField>
+
+```python
+from services.budget_service import create_budget
+
+project = create_budget(
+    db,
+    name="Centro Comercial Norte",
+    budget_soles=250000.0,
+    budget_dolares=65000.0,
+    notes="Q1 2025 construction phase",
+)
+print(f"Created project #{project.id}: {project.name}")
+```
+
+---
+
+## `get_budgets`
+
+```python
+get_budgets(db) -> list
+```
+
+Returns all budget records ordered by `created_at` descending. No filtering or pagination is applied.
+
+<ParamField path="db" type="Session" required>
+  Active SQLAlchemy session.
+</ParamField>
+
+<ResponseField name="return" type="list">
+  List of all `Budget` ORM objects, newest first.
+</ResponseField>
+
+```python
+from services.budget_service import get_budgets
+
+projects = get_budgets(db)
+for p in projects:
+    print(f"#{p.id} {p.name} — active: {p.is_active}")
+```
+
+---
+
+## `update_budget`
+
+```python
+update_budget(db, budget_id, name, budget_soles, budget_dolares, notes, is_active) -> bool
+```
+
+Updates one or more fields on an existing project. Any parameter passed as `None` is skipped, leaving the current value unchanged. Negative numeric values are clamped to `0.0`.
+
+<ParamField path="db" type="Session" required>
+  Active SQLAlchemy session. Commits internally.
+</ParamField>
+
+<ParamField path="budget_id" type="int" required>
+  ID of the project to update.
+</ParamField>
+
+<ParamField path="name" type="str">
+  New project name. Pass `None` to leave unchanged.
+</ParamField>
+
+<ParamField path="budget_soles" type="float">
+  Updated target in soles. Clamped to `0.0` if negative.
+</ParamField>
+
+<ParamField path="budget_dolares" type="float">
+  Updated target in dollars. Clamped to `0.0` if negative.
+</ParamField>
+
+<ParamField path="notes" type="str">
+  Updated notes text.
+</ParamField>
+
+<ParamField path="is_active" type="bool">
+  Set project active or inactive.
+</ParamField>
+
+<ResponseField name="return" type="bool">
+  `True` when the project was found and updated; `False` when not found.
+</ResponseField>
+
+```python
+from services.budget_service import update_budget
+
+ok = update_budget(
+    db,
+    budget_id=7,
+    name="Centro Comercial Norte — Revised",
+    budget_soles=275000.0,
+    budget_dolares=None,    # unchanged
+    notes=None,             # unchanged
+    is_active=None,         # unchanged
+)
+```
+
+---
+
+## `delete_budget`
+
+```python
+delete_budget(db, budget_id) -> tuple[bool, int]
+```
+
+Deletes a project and cascades the following side effects:
+
+1. Cancels all requirements with status `pending` or `partial` that are linked to this project (via `cancel_requirement`, which also releases their stock reservations).
+2. Freezes all inventory records linked to the project by setting `is_active=False`.
+3. Deletes the `Budget` record.
+
+<ParamField path="db" type="Session" required>
+  Active SQLAlchemy session. Commits internally at the end.
+</ParamField>
+
+<ParamField path="budget_id" type="int" required>
+  ID of the project to delete.
+</ParamField>
+
+<ResponseField name="[0]" type="bool">
+  `True` when the project was found and deleted; `False` when not found.
+</ResponseField>
+
+<ResponseField name="[1]" type="int">
+  Number of requirements that were cancelled as part of the deletion. `0` when the project was not found.
+</ResponseField>
+
+```python
+from services.budget_service import delete_budget
+
+ok, cancelled = delete_budget(db, budget_id=7)
+if ok:
+    print(f"Project deleted. {cancelled} requirement(s) were cancelled.")
+else:
+    print("Project not found")
+```
+
+---
+
+## `finish_budget`
+
+```python
+finish_budget(db, budget_id) -> bool
+```
+
+Marks a project as finished by setting `is_finished=True`, `is_active=False`, and `finished_at=datetime.utcnow()`. A finished project's inventory and history remain intact and visible; it is simply no longer accepting new requirements or dispatches.
+
+<ParamField path="db" type="Session" required>
+  Active SQLAlchemy session. Commits internally.
+</ParamField>
+
+<ParamField path="budget_id" type="int" required>
+  ID of the project to finish.
+</ParamField>
+
+<ResponseField name="return" type="bool">
+  `True` when the project was found and marked finished; `False` otherwise.
+</ResponseField>
+
+```python
+from services.budget_service import finish_budget
+
+ok = finish_budget(db, budget_id=7)
+if not ok:
+    print("Project not found")
+```
+
+---
+
+## `reactivate_budget`
+
+```python
+reactivate_budget(db, budget_id) -> bool
+```
+
+Reverses a `finish_budget` call. Sets `is_finished=False`, `is_active=True`, and clears `finished_at`. Does not restore frozen inventory records — those must be redirected or unfrozen separately via the inventory service.
+
+<ParamField path="db" type="Session" required>
+  Active SQLAlchemy session. Commits internally.
+</ParamField>
+
+<ParamField path="budget_id" type="int" required>
+  ID of the finished project to reactivate.
+</ParamField>
+
+<ResponseField name="return" type="bool">
+  `True` when the project was found and reactivated; `False` otherwise.
+</ResponseField>
+
+```python
+from services.budget_service import reactivate_budget
+
+ok = reactivate_budget(db, budget_id=7)
+if not ok:
+    print("Project not found")
+```
+
+---
+
+## `get_dispatch_costs`
+
+```python
+get_dispatch_costs(db, since=None, until=None) -> tuple[list, float, float]
+```
+
+Aggregates dispatched quantities by material and calculates cost as `total_qty × unit_price`. Results are sorted by `total_cost` descending. Optionally filtered by `Dispatch.dispatch_date`.
+
+<ParamField path="db" type="Session" required>
+  Active SQLAlchemy session.
+</ParamField>
+
+<ParamField path="since" type="datetime">
+  Return only dispatches on or after this datetime.
+</ParamField>
+
+<ParamField path="until" type="datetime">
+  Return only dispatches on or before this datetime.
+</ParamField>
+
+<ResponseField name="[0]" type="list">
+  List of dicts, one per material, sorted by `total_cost` descending.
+
+  <Expandable title="dict fields">
+    <ResponseField name="id" type="int">Material ID.</ResponseField>
+    <ResponseField name="material" type="str">Material display name.</ResponseField>
+    <ResponseField name="code" type="str">Material code.</ResponseField>
+    <ResponseField name="unit" type="str">Unit of measure (e.g. `"m"`, `"kg"`). `"—"` when not set.</ResponseField>
+    <ResponseField name="total_qty" type="int">Total units dispatched across all dispatches in the period.</ResponseField>
+    <ResponseField name="unit_price" type="float">Unit price in soles.</ResponseField>
+    <ResponseField name="unit_price_dolares" type="float">Unit price in dollars.</ResponseField>
+    <ResponseField name="total_cost" type="float">`total_qty × unit_price` in soles.</ResponseField>
+    <ResponseField name="total_cost_dolares" type="float">`total_qty × unit_price_dolares` in dollars.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="[1]" type="float">
+  Sum of all `total_cost` values (grand total in soles).
+</ResponseField>
+
+<ResponseField name="[2]" type="float">
+  Sum of all `total_cost_dolares` values (grand total in dollars).
+</ResponseField>
+
+```python
+from services.budget_service import get_dispatch_costs
+from datetime import datetime
+
+costs, total_soles, total_dollars = get_dispatch_costs(
+    db,
+    since=datetime(2025, 1, 1),
+    until=datetime(2025, 3, 31),
+)
+
+print(f"Grand total: S/ {total_soles:,.2f} | $ {total_dollars:,.2f}")
+for row in costs:
+    print(f"  {row['material']:30s} qty={row['total_qty']:>6}  S/ {row['total_cost']:>10,.2f}")
+```
+
+---
+
+## `get_all_projects_cost_summary`
+
+```python
+get_all_projects_cost_summary(db) -> list
+```
+
+Returns a summary dict for every project, combining budget targets with actual dispatch costs since the project's `created_at` date. This function calls `get_dispatch_costs` once per budget, so performance scales linearly with the number of projects.
+
+<ParamField path="db" type="Session" required>
+  Active SQLAlchemy session.
+</ParamField>
+
+<ResponseField name="return" type="list">
+  List of dicts, one per project.
+
+  <Expandable title="dict fields">
+    <ResponseField name="id" type="int">Project ID.</ResponseField>
+    <ResponseField name="name" type="str">Project name.</ResponseField>
+    <ResponseField name="budget_soles" type="float">Target budget in soles.</ResponseField>
+    <ResponseField name="budget_dolares" type="float">Target budget in dollars.</ResponseField>
+    <ResponseField name="is_active" type="bool">`True` when the project is active.</ResponseField>
+    <ResponseField name="is_finished" type="bool">`True` when the project has been marked finished.</ResponseField>
+    <ResponseField name="finished_at" type="datetime">Timestamp when the project was finished, or `None`.</ResponseField>
+    <ResponseField name="cost_soles" type="float">Actual dispatch cost in soles since project creation.</ResponseField>
+    <ResponseField name="cost_dolares" type="float">Actual dispatch cost in dollars since project creation.</ResponseField>
+    <ResponseField name="n_materials" type="int">Number of distinct materials dispatched under this project.</ResponseField>
+    <ResponseField name="created_at" type="datetime">Project creation timestamp.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+```python
+from services.budget_service import get_all_projects_cost_summary
+
+summaries = get_all_projects_cost_summary(db)
+for s in summaries:
+    remaining = s["budget_soles"] - s["cost_soles"]
+    print(f"{s['name']}: S/ {s['cost_soles']:,.2f} spent of S/ {s['budget_soles']:,.2f} (remaining: S/ {remaining:,.2f})")
+```

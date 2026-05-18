@@ -1,0 +1,65 @@
+---
+title: "Sistema MRP: Multi-warehouse logistics management"
+description: "Sistema MRP is a web-based MRP system for managing multi-warehouse inventory, material requirements, dispatches, and receipts with full movement traceability."
+---
+
+Sistema MRP is a complete logistics management platform built with Streamlit and SQLAlchemy. It implements a lightweight MRP workflow designed for small-to-medium businesses in industries like construction and textiles — covering everything from registering materials and managing warehouse stock to generating dispatch guides (Guías de Remisión) and tracking costs per project.
+
+<CardGroup cols={2}>
+  <Card title="Quick Start" icon="rocket" href="/quickstart">
+    Install dependencies, initialize the database, and run the app in minutes
+  </Card>
+  <Card title="Core Workflow" icon="arrow-right-arrow-left" href="/workflow/overview">
+    Understand the full logistics flow from requirements to receipts
+  </Card>
+  <Card title="Dashboard" icon="chart-line" href="/dashboard/overview">
+    Monitor KPIs, stock levels, and movement trends in real time
+  </Card>
+  <Card title="Administration" icon="shield-halved" href="/admin/user-management">
+    Manage client accounts, projects, and access logs
+  </Card>
+</CardGroup>
+
+## Key features
+
+<CardGroup cols={2}>
+  <Card title="Multi-warehouse inventory" icon="warehouse">
+    Track stock and reservations across principal and work-site warehouses, with automatic reprocessing when stock is replenished
+  </Card>
+  <Card title="MRP requirements engine" icon="clipboard-list">
+    Create material requirements from work sites — the system automatically reserves stock from the principal warehouse
+  </Card>
+  <Card title="Dispatch with PDF guides" icon="truck">
+    Generate dispatches and automatically produce a Guía de Remisión PDF with GR numbering format
+  </Card>
+  <Card title="Project budget tracking" icon="sack-dollar">
+    Link inventory and requirements to projects, track spending in soles and dollars, and compare against budget
+  </Card>
+  <Card title="Full movement traceability" icon="timeline">
+    Every stock change produces an IN or OUT movement record, giving you a complete audit trail
+  </Card>
+  <Card title="Multi-tenant roles" icon="users">
+    Superadmin manages all client accounts; each client sees only their own warehouses and data
+  </Card>
+</CardGroup>
+
+## How it works
+
+<Steps>
+  <Step title="Set up warehouses and materials">
+    Create a principal warehouse and one or more work-site (obra) warehouses. Register the materials you'll track with codes, names, and units.
+  </Step>
+  <Step title="Add stock to the principal warehouse">
+    Load inventory into the principal warehouse, optionally linked to a project. Available stock is calculated as `stock - reserved`.
+  </Step>
+  <Step title="Create requirements from work sites">
+    Work-site users create material requirements. The system automatically reserves available stock from the principal warehouse.
+  </Step>
+  <Step title="Generate dispatches and receive at work site">
+    Approve requirements by creating a dispatch. The system decrements stock, writes movement records, and generates a PDF guide. Confirm receipt at the work site to complete the cycle.
+  </Step>
+</Steps>
+
+<Note>
+  Sistema MRP supports both SQLite (for local development) and PostgreSQL (for production). See [Configuration](/configuration) for database setup details.
+</Note>

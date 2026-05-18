@@ -1,0 +1,111 @@
+{
+  "projectType": "saas",
+  "projectName": "Sistema MRP",
+  "projectDescription": "A multi-tenant, web-based Material Requirements Planning system for logistics management, built with Streamlit and SQLAlchemy, covering multi-warehouse inventory, material requirements, dispatches, receipts, and budget tracking.",
+  "theme": "palm",
+  "primaryColor": "#2563eb",
+  "lightColor": null,
+  "darkColor": null,
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "configuration"
+            ]
+          },
+          {
+            "group": "Core Workflow",
+            "pages": [
+              "workflow/overview",
+              "workflow/warehouses-materials",
+              "workflow/inventory",
+              "workflow/requirements",
+              "workflow/dispatches",
+              "workflow/receipts"
+            ]
+          },
+          {
+            "group": "Administration",
+            "pages": [
+              "admin/user-management",
+              "admin/budgets",
+              "admin/access-logs"
+            ]
+          },
+          {
+            "group": "Dashboard",
+            "pages": [
+              "dashboard/overview",
+              "dashboard/kpis"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Reference",
+        "groups": [
+          {
+            "group": "Architecture",
+            "pages": [
+              "reference/architecture",
+              "reference/authentication",
+              "reference/database"
+            ]
+          },
+          {
+            "group": "Services",
+            "pages": [
+              "reference/services/inventory-service",
+              "reference/services/requirement-service",
+              "reference/services/dispatch-service",
+              "reference/services/receipt-service",
+              "reference/services/budget-service"
+            ]
+          },
+          {
+            "group": "Data Models",
+            "pages": [
+              "reference/models"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Multi-warehouse inventory management with stock and reservation tracking",
+    "Material Requirements Planning (MRP) with automatic stock reservation and reprocessing",
+    "Dispatch workflow with PDF Guía de Remisión generation",
+    "Work-site receipt confirmation with movement traceability",
+    "Project (budget) management with cost tracking in soles and dollars",
+    "Multi-tenant architecture with superadmin and client roles",
+    "Real-time dashboard with KPIs, charts, and activity feed",
+    "Session-based authentication with bcrypt, account lockout, and impersonation",
+    "SQLite (dev) and PostgreSQL (prod) support via SQLAlchemy"
+  ],
+  "publicApiSurface": [
+    "inventory_service.add_stock(db, warehouse_id, material_id, qty, user_id, budget_id, budget_name)",
+    "inventory_service.remove_stock(db, warehouse_id, material_id, qty, user_id)",
+    "inventory_service.reserve_stock(db, warehouse_id, material_id, qty)",
+    "inventory_service.release_reservation(db, warehouse_id, material_id, qty)",
+    "requirement_service.create_requirement(db, warehouse_id, items, budget_id)",
+    "requirement_service.get_requirements(db, skip, limit, requirement_id, status, start_date, end_date, warehouse_ids)",
+    "requirement_service.cancel_requirement(db, requirement_id, reason)",
+    "requirement_service.reprocess_requirements(db)",
+    "dispatch_service.create_dispatch(db, requirement_id, items, user_id)",
+    "dispatch_service.cancel_dispatch(db, dispatch_id)",
+    "dispatch_service.delete_dispatch(db, dispatch_id, owner_id)",
+    "budget_service.create_budget(db, name, budget_soles, budget_dolares, notes)",
+    "budget_service.get_dispatch_costs(db, since, until)",
+    "budget_service.finish_budget(db, budget_id)",
+    "dashboard_service.get_kpis(db, owner_id)",
+    "dashboard_service.get_movements_last_7_days(db, owner_id)",
+    "utils/pdf_generator.generate_dispatch_pdf(dispatch)"
+  ]
+}

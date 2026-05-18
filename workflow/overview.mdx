@@ -1,0 +1,74 @@
+---
+title: "MRP workflow: requirements, dispatch, and receipt"
+description: "End-to-end guide to the Sistema MRP logistics cycle: requirement creation, automatic stock reservation, dispatch, and obra receipt with movement tracing."
+---
+
+Sistema MRP organises material flow in four sequential steps: a requirement is raised at a work-site warehouse, available stock is reserved in the principal warehouse, a dispatch moves that stock out with a Guía de Remisión, and a receipt confirms arrival at the obra. Every step is traceable through movement records, and pending requirements are automatically re-evaluated whenever new stock arrives.
+
+## The four-step cycle
+
+```
+Requirement → Stock Reservation → Dispatch (OUT movement) → Receipt at work site (IN movement)
+```
+
+Each arrow maps to a service call:
+
+| Step | Service | Movement |
+|------|---------|----------|
+| Requirement | `requirement_service.create_requirement()` | — (reservation only) |
+| Dispatch | `dispatch_service.create_dispatch()` | `OUT` on principal warehouse |
+| Receipt | `receipt_service.create_receipt()` | `IN` on obra warehouse |
+
+## Statuses
+
+### Requirement statuses
+
+| Status | Meaning |
+|--------|---------|
+| `pending` | Created; no dispatch has been issued yet. Items may be `reserved` or `pending`. |
+| `partial` | At least one dispatch exists but not all requested quantities have been dispatched. |
+| `fulfilled` | All items have been fully dispatched. |
+| `cancelled` | Cancelled manually; all reserved stock has been released. |
+
+### RequirementItem statuses
+
+| Status | Meaning |
+|--------|---------|
+| `reserved` | Stock has been successfully reserved in the principal warehouse. |
+| `pending` | Insufficient stock at reservation time; item is waiting for stock. |
+| `partial` | Some quantity has been dispatched but not the full amount. |
+| `fulfilled` | The full requested quantity has been dispatched. |
+
+## Stock invariant
+
+At all times the following relationship holds for every `Inventory` record in the principal warehouse:
+
+```
+available = stock - reserved
+```
+
+`reserve_stock()` checks `stock - reserved >= requested_qty` before incrementing `reserved`. It does **not** commit — the caller commits after all items in the requirement are processed. This keeps the reservation atomic across multiple materials.
+
+## Step-by-step pages
+
+<CardGroup cols={2}>
+  <Card title="Warehouses & Materials" href="/workflow/warehouses-materials">
+    Set up the principal warehouse and obra warehouses, then register materials with unit prices.
+  </Card>
+  <Card title="Inventory" href="/workflow/inventory">
+    Add stock to the principal warehouse, view reservations, and handle frozen records.
+  </Card>
+  <Card title="Requirements" href="/workflow/requirements">
+    Create material requirements linked to a project and monitor automatic stock reservation.
+  </Card>
+  <Card title="Dispatches" href="/workflow/dispatches">
+    Generate dispatches from requirements, decrement stock, and download the Guía de Remisión PDF.
+  </Card>
+  <Card title="Receipts" href="/workflow/receipts">
+    Confirm material arrival at the obra warehouse and record the IN movement.
+  </Card>
+</CardGroup>
+
+<Note>
+Whenever stock is added to the principal warehouse, `inventory_service.add_stock()` automatically calls `reprocess_requirements()`. This function scans all `pending` and `partial` requirements and attempts to reserve stock for any items still in `pending` status — no manual intervention is needed.
+</Note>
